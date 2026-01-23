@@ -1,0 +1,44 @@
+project_name: solar-logger
+
+version: 2
+
+release:
+  github:
+    owner: TheCacophonyProject
+    name: solar-logger
+  name_template: '{{.Tag}}'
+
+builds:
+- id: solar-logger
+  binary: solar-logger
+  main: ./cmd/solar-logger
+  goos:
+    - linux
+  goarch:
+    - arm64
+  ldflags: -s -w -X main.version={{.Version}}
+
+nfpms:
+- vendor: The Cacophony Project
+  homepage: http://cacophony.org.nz/
+  maintainer: Cacophony Developers <coredev@cacophony.org.nz>
+  description: For logging power in and out of a solar buck/boost charger.
+  license: GPL v3.0
+  file_name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Arch }}"
+  formats:
+    - deb
+  bindir: /usr/bin
+  contents:
+    - src: _release/solar-balancer.service
+      dst: /etc/systemd/system/solar-balancer.service
+    - src: _release/solar-mppt.service
+      dst: /etc/systemd/system/solar-mppt.service
+    - src: _release/solar-power.service
+      dst: /etc/systemd/system/solar-power.service
+  scripts:
+    postinstall: "./_release/postinstall.sh"
+
+checksum:
+  name_template: '{{ .ProjectName }}_{{ .Version }}_checksums.txt'
+
+dist: dist

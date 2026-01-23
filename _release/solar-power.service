@@ -1,0 +1,11 @@
+[Unit]
+Description=Service to run the cell balancing
+After=network.target
+
+[Service]
+ExecStart=/usr/bin/solar-logger --power-logger
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
