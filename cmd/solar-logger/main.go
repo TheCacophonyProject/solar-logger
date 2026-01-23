@@ -6,8 +6,6 @@ import (
 	"time"
 
 	"github.com/TheCacophonyProject/go-utils/logging"
-	"github.com/TheCacophonyProject/solar-logger/bq25798"
-	"github.com/TheCacophonyProject/solar-logger/bq76920"
 	arg "github.com/alexflint/go-arg"
 	"periph.io/x/conn/v3/i2c/i2creg"
 	"periph.io/x/host/v3"
@@ -15,8 +13,6 @@ import (
 
 type Args struct {
 	LogFolder   string `arg:"--log-folder" help:"Folder to write the logs to"`
-	Balance     bool   `arg:"--balance" help:"Balance cells"`
-	MPPT        bool   `arg:"--mppt" help:"Enable MPPT"`
 	PowerLogger bool   `arg:"--power-logger" help:"Enable power logger"`
 	logging.LogArgs
 }
@@ -66,35 +62,6 @@ func runMain() error {
 		return fmt.Errorf("failed to open I2C bus: %v", err)
 	}
 	defer bus1.Close()
-
-	if args.Balance {
-		// Run balancing routine
-		log.Println("Initializing BQ76920")
-		bq76920, err := bq76920.New(bus1, log, 0x08, true, 3)
-		if err != nil {
-			return err
-		}
-		log.Println("Running balance routine")
-		err = bq76920.RunBalanceRoutine()
-		if err != nil {
-			return err
-		}
-	}
-
-	if args.MPPT {
-		log.Println("Initializing BQ25798")
-		bq25798 := bq25798.New(bus1, log)
-		log.Println("Enable MPPT")
-		bq25798.EnableMPPT()
-		time.Sleep(time.Second)
-		log.Println("Setting VOC rate to 30s")
-		bq25798.SetVOCRateTo30s()
-
-		// Running loop to enable the MPPT and retry source power.
-		if err := bq25798.MPPTLoop(); err != nil {
-			return err
-		}
-	}
 
 	if args.PowerLogger {
 		return logger(args, bus1)

@@ -29,10 +29,6 @@ nfpms:
     - deb
   bindir: /usr/bin
   contents:
-    - src: _release/solar-balancer.service
-      dst: /etc/systemd/system/solar-balancer.service
-    - src: _release/solar-mppt.service
-      dst: /etc/systemd/system/solar-mppt.service
     - src: _release/solar-power.service
       dst: /etc/systemd/system/solar-power.service
   scripts:

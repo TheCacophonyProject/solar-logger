@@ -5,9 +5,7 @@ set -e
 # Define all services and whether they should be restarted after being enabled.
 # Format is "service.name:true" or "service.name:false".
 SERVICES_TO_MANAGE=(
-    "solar-balancer.service:true"
     "solar-power.service:true"
-    "solar-mppt.service:true"
 )
 
 # Extract just the service names for the check
