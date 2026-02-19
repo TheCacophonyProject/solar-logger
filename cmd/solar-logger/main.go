@@ -3,7 +3,6 @@ package main
 import (
 	"fmt"
 	"os"
-	"time"
 
 	"github.com/TheCacophonyProject/go-utils/logging"
 	arg "github.com/alexflint/go-arg"
@@ -12,13 +11,9 @@ import (
 )
 
 type Args struct {
-	LogFolder   string `arg:"--log-folder" help:"Folder to write the logs to"`
+	Config      string `arg:"--config" help:"Path to config file" default:"/etc/solar-logger/config.yaml"`
 	PowerLogger bool   `arg:"--power-logger" help:"Enable power logger"`
 	logging.LogArgs
-}
-
-var defaultArgs = Args{
-	LogFolder: "/var/lib/solar-logger",
 }
 
 var version = "<not set>"
@@ -29,7 +24,7 @@ func (Args) Version() string {
 }
 
 func procArgs() Args {
-	args := defaultArgs
+	var args Args
 	_ = arg.MustParse(&args)
 	return args
 }
@@ -41,15 +36,15 @@ func main() {
 	}
 }
 
-const (
-	samplePeriod  = 100 * time.Millisecond // Period that the INA219 is sampled
-	loggingPeriod = 10 * time.Second       // Period that the data is logged
-)
-
 func runMain() error {
 	args := procArgs()
 	log = logging.NewLogger(args.LogLevel)
 	log.Printf("Running version: %s", version)
+
+	cfg, err := loadConfig(args.Config)
+	if err != nil {
+		return err
+	}
 
 	// Initialize periph.io for the I2C bus
 	if _, err := host.Init(); err != nil {
@@ -64,7 +59,7 @@ func runMain() error {
 	defer bus1.Close()
 
 	if args.PowerLogger {
-		return logger(args, bus1)
+		return logger(cfg, bus1)
 	}
 
 	return nil

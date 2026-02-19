@@ -5,6 +5,7 @@ go 1.25.0
 require (
 	github.com/TheCacophonyProject/go-utils v0.1.3
 	github.com/alexflint/go-arg v1.6.0
+	gopkg.in/yaml.v3 v3.0.1
 	periph.io/x/conn/v3 v3.7.2
 	periph.io/x/devices/v3 v3.7.4
 	periph.io/x/host/v3 v3.8.5

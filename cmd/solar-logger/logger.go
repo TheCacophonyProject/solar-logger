@@ -13,38 +13,7 @@ import (
 	"periph.io/x/devices/v3/ina219"
 )
 
-func logger(args Args, bus1 i2c.Bus) error {
-
-	// Create INA219 configuration options
-	cfgOptsBattery := &ina219.Opts{
-		Address:       0x40,
-		SenseResistor: 100 * physic.MilliOhm,
-		MaxCurrent:    3200 * physic.MilliAmpere,
-	}
-
-	cfgOptsIn := &ina219.Opts{
-		Address:       0x44,
-		SenseResistor: 100 * physic.MilliOhm,
-		MaxCurrent:    3200 * physic.MilliAmpere,
-	}
-
-	cfgOptsOut := &ina219.Opts{
-		Address:       0x41,
-		SenseResistor: 100 * physic.MilliOhm,
-		MaxCurrent:    3200 * physic.MilliAmpere,
-	}
-	sensorsOps := []*ina219.Opts{cfgOptsBattery, cfgOptsIn, cfgOptsOut}
-
-	// Create INA219 sensors
-	sensors := make([]*ina219.Dev, len(sensorsOps))
-	for i, opts := range sensorsOps {
-		dev, err := ina219.New(bus1, opts)
-		if err != nil {
-			return fmt.Errorf("INA219 init failed on address %X: %v", opts.Address, err)
-		}
-		sensors[i] = dev
-	}
-
+func logger(cfg *Config, bus1 i2c.Bus) error {
 	type ina219Sensor struct {
 		*ina219.Dev
 		name           string
@@ -54,32 +23,29 @@ func logger(args Args, bus1 i2c.Bus) error {
 		totalP         float64
 	}
 
-	// Create INA219 sensors
-	ina219Sensors := []*ina219Sensor{
-		{Dev: sensors[0], name: "Battery"},
-		{Dev: sensors[1], name: "In", currentFlipped: true},
-		{Dev: sensors[2], name: "Out"},
+	// Create INA219 sensors from config
+	ina219Sensors := make([]*ina219Sensor, len(cfg.Sensors))
+	for i, sc := range cfg.Sensors {
+		dev, err := ina219.New(bus1, sc.inaOpts())
+		if err != nil {
+			return fmt.Errorf("INA219 init failed on address %X: %v", sc.Address, err)
+		}
+		ina219Sensors[i] = &ina219Sensor{
+			Dev:            dev,
+			name:           sc.Name,
+			currentFlipped: sc.CurrentFlipped,
+		}
 	}
 
+	samplePeriod := time.Duration(cfg.SamplePeriod)
+	loggingPeriod := time.Duration(cfg.LoggingPeriod)
+
 	// Create CSV log file
-	writer, closer, err := makeLogWriter(args.LogFolder, time.Now())
+	writer, closer, err := makeLogWriter(cfg.OutputFolder, time.Now())
 	if err != nil {
 		return err
 	}
 	defer closer()
-
-	// // Write header if empty
-	// info, _ := f.Stat()
-	// if info.Size() == 0 {
-	// 	csvLine := make([]string, len(ina219Sensors)*3+1)
-	// 	csvLine[0] = "timestamp"
-	// 	for i, sensor := range ina219Sensors {
-	// 		csvLine[3*i+1] = sensor.name + "_voltage_V"
-	// 		csvLine[3*i+2] = sensor.name + "_current_A"
-	// 		csvLine[3*i+3] = sensor.name + "_power_W"
-	// 	}
-	// 	writer.Write(csvLine)
-	// }
 
 	// Calculate number of samples per logging period
 	samplesPerLoggingPeriod := int(loggingPeriod / samplePeriod)

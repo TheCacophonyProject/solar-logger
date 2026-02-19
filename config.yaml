@@ -1,0 +1,20 @@
+output_folder: /var/lib/solar-logger
+sample_period: 100ms
+logging_period: 10s
+
+sensors:
+  - name: Battery
+    address: 0x40
+    sense_resistor_mohm: 100
+    max_current_ma: 3200
+    current_flipped: false
+  - name: In
+    address: 0x44
+    sense_resistor_mohm: 100
+    max_current_ma: 3200
+    current_flipped: true
+  - name: Out
+    address: 0x41
+    sense_resistor_mohm: 100
+    max_current_ma: 3200
+    current_flipped: true
