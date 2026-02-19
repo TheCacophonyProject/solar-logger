@@ -41,7 +41,11 @@ func logger(cfg *Config, bus1 i2c.Bus) error {
 	loggingPeriod := time.Duration(cfg.LoggingPeriod)
 
 	// Create CSV log file
-	writer, closer, err := makeLogWriter(cfg.OutputFolder, time.Now())
+	sensorNames := make([]string, len(ina219Sensors))
+	for i, s := range ina219Sensors {
+		sensorNames[i] = s.name
+	}
+	writer, closer, err := makeLogWriter(cfg.OutputFolder, time.Now(), sensorNames)
 	if err != nil {
 		return err
 	}
@@ -115,7 +119,7 @@ func logger(cfg *Config, bus1 i2c.Bus) error {
 
 }
 
-func makeLogWriter(folder string, dateTime time.Time) (*csv.Writer, func() error, error) {
+func makeLogWriter(folder string, dateTime time.Time, sensorNames []string) (*csv.Writer, func() error, error) {
 	// Make sure the log folder exists.
 	if err := os.MkdirAll(folder, 0755); err != nil {
 		return nil, nil, fmt.Errorf("error creating log folder: %w", err)
@@ -128,6 +132,24 @@ func makeLogWriter(folder string, dateTime time.Time) (*csv.Writer, func() error
 		return nil, nil, fmt.Errorf("open CSV file: %w", err)
 	}
 	writer := csv.NewWriter(f)
+
+	// Write header row only when creating a new file.
+	info, err := f.Stat()
+	if err != nil {
+		_ = f.Close()
+		return nil, nil, fmt.Errorf("stat CSV file: %w", err)
+	}
+	if info.Size() == 0 {
+		header := []string{"timestamp"}
+		for _, name := range sensorNames {
+			header = append(header, name+"_voltage_V", name+"_current_A", name+"_power_W")
+		}
+		if err := writer.Write(header); err != nil {
+			_ = f.Close()
+			return nil, nil, fmt.Errorf("write CSV header: %w", err)
+		}
+		writer.Flush()
+	}
 
 	// Create a closer function, this should be called once the logging to this file is done.
 	closer := func() error {
