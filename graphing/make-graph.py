@@ -68,9 +68,11 @@ def main():
         avg_24h = total_wh / duration_hours * 24
         print(f"  {s}: total {total_wh:.2f} Wh, avg {avg_24h:.2f} Wh/day")
 
-    # Daily average power per sensor
+    # Daily total energy per sensor
     df["date"] = df["timestamp"].dt.date
-    daily_avg = df.groupby("date")[[f"{s}_power_W" for s in sensors]].mean()
+    for s in sensors:
+        df[f"{s}_energy_Wh"] = df[f"{s}_power_W"] * df["delta_t_s"] / 3600
+    daily_wh = df.groupby("date")[[f"{s}_energy_Wh" for s in sensors]].sum()
 
     # ── Plots ────────────────────────────────────────────────────────────────
     fig, axes = plt.subplots(3, 1, figsize=(14, 12))
@@ -100,6 +102,8 @@ def main():
         vcol = f"{s}_voltage_V"
         if vcol in df.columns:
             ax2.plot(df["timestamp"], df[vcol], label=s, linewidth=1.0, alpha=0.8)
+    ax2.axhline(9.0, color="red", linestyle="--", linewidth=1.0, alpha=0.7, label="9.0 V")
+    ax2.axhline(11.1, color="orange", linestyle="--", linewidth=1.0, alpha=0.7, label="11.1 V")
     ax2.set_ylabel("Voltage (V)")
     ax2.set_title("Voltage Over Time")
     ax2.grid(True)
@@ -108,18 +112,18 @@ def main():
     ax2.xaxis.set_major_formatter(mdates.DateFormatter("%m-%d %H:%M"))
     plt.setp(ax2.xaxis.get_majorticklabels(), rotation=45, ha="right")
 
-    # Subplot 3 – daily average power (bar chart)
+    # Subplot 3 – daily total energy (bar chart)
     ax3 = axes[2]
     n = len(sensors)
     width = 0.8 / n
-    xs = range(len(daily_avg))
+    xs = range(len(daily_wh))
     for i, s in enumerate(sensors):
         offsets = [x + (i - (n - 1) / 2) * width for x in xs]
-        ax3.bar(offsets, daily_avg[f"{s}_power_W"], width=width, label=s)
-    ax3.set_ylabel("Avg Power (W)")
-    ax3.set_title("Daily Average Power")
+        ax3.bar(offsets, daily_wh[f"{s}_energy_Wh"], width=width, label=s)
+    ax3.set_ylabel("Total Energy (Wh)")
+    ax3.set_title("Daily Total Energy")
     ax3.set_xticks(list(xs))
-    ax3.set_xticklabels([str(d) for d in daily_avg.index], rotation=45, ha="right")
+    ax3.set_xticklabels([str(d) for d in daily_wh.index], rotation=45, ha="right")
     ax3.grid(True, axis="y")
     ax3.legend()
 

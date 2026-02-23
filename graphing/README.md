@@ -15,10 +15,13 @@ pip install -r requirements.txt
 
 1. Copy the CSV log file from the device into the `data/` folder.
 2. Activate the virtual environment (if not already active):
+
    ```bash
    source .venv/bin/activate
    ```
+
 3. Run the script:
+
    ```bash
    python make-graph.py data/your-log-file.csv
    ```
